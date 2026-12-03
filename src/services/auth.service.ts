@@ -1,10 +1,9 @@
-
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { UserService } from './user.service';
 import { LoginDto } from '../dtos/user.dto';
-import { compare } from 'bcrypt-ts';
+import { compare, hash } from 'bcrypt-ts';
 import { JwtService } from '@nestjs/jwt';
-import { randomBytes, createHash } from 'node:crypto';
+import * as crypto from 'crypto';
 
 @Injectable()
 export class AuthService {
@@ -16,7 +15,7 @@ export class AuthService {
   async validateUser(email: string, password: string) {
     const user = await this.userService.validateCredentials(email, password);
     if (!user) throw new UnauthorizedException();
-    // oconst vale para todas as variáveis declaradas pela desestruturação
+    //const vale para todas as variáveis declaradas pela desestruturação
     //pega a propriedade senha do usuário e declara uma variável _
     const { password: _, ...result } = user;
     return result;
@@ -24,9 +23,6 @@ export class AuthService {
 
   async login(dto: LoginDto) {
     const user = await this.userService.findByEmail(dto.email);
-    const generateRefreshToken = () => randomBytes(64).toString('base64url');
-    const hashToken = (token: string) =>
-      createHash('sha256').update(token).digest('hex');
 
     if (!user) {
       throw new UnauthorizedException('O email está incorreto');
@@ -41,9 +37,6 @@ export class AuthService {
       expiresIn: '15m',
     });
 
-    return {
-      //signAsync: recebe o payload e devolve uma string: header.payload.signature
-      accessToken: await this.jwtService.signAsync(payload),
-    };
+    return { access_token: accessToken };
   }
 }
